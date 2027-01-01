@@ -1,0 +1,37 @@
+name: Build iOS 10 IPA
+on:
+  push:
+    paths: ['ios10/**', '.github/workflows/build-ios10.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get the iOS 10.3 SDK
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS10.3.sdk
+      - name: Compile for 32-bit and 64-bit
+        run: |
+          ls /Applications | grep Xcode
+          export DEVELOPER_DIR=$(ls -d /Applications/Xcode_16*.app | sort -V | head -1)/Contents/Developer
+          APP=Payload/Capuchin.app
+          mkdir -p "$APP"
+          for ARCH in armv7 arm64; do
+            xcrun clang -arch $ARCH -isysroot "$RUNNER_TEMP/sdks/iPhoneOS10.3.sdk" \
+              -miphoneos-version-min=10.0 -fobjc-arc -O2 -Wl,-ld_classic \
+              -framework UIKit -framework Foundation -framework AVFoundation \
+              -framework WebKit -framework QuartzCore -framework CoreGraphics \
+              ios10/main.m -o "$RUNNER_TEMP/Capuchin-$ARCH"
+          done
+          lipo -create "$RUNNER_TEMP"/Capuchin-* -output "$APP/Capuchin"
+          lipo -info "$APP/Capuchin"
+          cp ios10/Info.plist ios10/*.png icons/*.png "$APP/"
+          if [ -f ios10/video.mp4 ]; then cp ios10/video.mp4 "$APP/"; fi
+          zip -qry Capuchin-iOS10.ipa Payload
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Capuchin-iOS10-ipa
+          path: Capuchin-iOS10.ipa
+          if-no-files-found: error
