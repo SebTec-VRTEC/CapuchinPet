@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var watching = false
     @State private var bounce = false
     @State private var effect = ""
+    @State private var videoProblem: String?
     @Environment(\.scenePhase) private var scenePhase
 
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -23,7 +24,8 @@ struct ContentView: View {
                 header
                 if !watching { stats }
                 Spacer(minLength: 0)
-                Text(watching ? "📺 I am the video now" : pet.mood)
+                Text(watching ? "📺 I am the video now" : (videoProblem ?? pet.mood))
+                    .multilineTextAlignment(.center)
                     .font(.title3.bold())
                     .padding(10)
                     .background(.thinMaterial, in: Capsule())
@@ -44,6 +46,10 @@ struct ContentView: View {
             Text("Capuchin").font(.largeTitle.bold())
             Text("\(pet.stage) · Level \(pet.level)").font(.headline)
             Text(countdown).font(.subheadline.monospacedDigit())
+            if !watching {
+                Button("▶️ Play video now") { startVideo() }
+                    .buttonStyle(.borderedProminent)
+            }
         }
         .foregroundColor(.white)
         .shadow(radius: 3)
@@ -144,19 +150,23 @@ struct ContentView: View {
     private func tick() {
         guard scenePhase == .active else { return }
         pet.update()
-        if !watching && Date() >= pet.nextVideo {
-            pet.asleep = false
-            withAnimation(.easeInOut(duration: 0.5)) { watching = true }
-        }
+        if !watching && Date() >= pet.nextVideo { startVideo() }
         pet.save()
     }
 
+    private func startVideo() {
+        pet.asleep = false
+        videoProblem = nil
+        withAnimation(.easeInOut(duration: 0.5)) { watching = true }
+    }
+
     /// The next 5 minutes start counting when this video is over.
-    private func stopVideo() {
+    private func stopVideo(_ problem: String?) {
         guard watching else { return }
+        videoProblem = problem
         withAnimation(.easeInOut(duration: 0.5)) { watching = false }
         pet.nextVideo = Date().addingTimeInterval(Pet.videoInterval)
-        pet.fun = min(100, pet.fun + 15)
+        if problem == nil { pet.fun = min(100, pet.fun + 15) }
         pet.save()
     }
 }
