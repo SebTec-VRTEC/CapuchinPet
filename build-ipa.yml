@@ -1,1 +1,28 @@
-
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Unzip the game
+        run: unzip -o CapuchinPet.zip
+      - name: Build without signing
+        working-directory: CapuchinPet.swiftpm
+        run: |
+          xcodebuild -scheme CapuchinPet -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package the IPA
+        run: |
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/CapuchinPet.app" Payload/
+          zip -qry CapuchinPet.ipa Payload
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CapuchinPet-ipa
+          path: CapuchinPet.ipa
+          if-no-files-found: error
