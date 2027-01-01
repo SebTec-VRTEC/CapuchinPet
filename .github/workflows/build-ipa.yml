@@ -7,8 +7,6 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Unzip the game
-        run: unzip -o CapuchinPet.zip
       - name: Build without signing
         working-directory: CapuchinPet.swiftpm
         run: |
