@@ -22,7 +22,7 @@ jobs:
             xcrun clang -arch $ARCH -isysroot "$RUNNER_TEMP/sdks/iPhoneOS10.3.sdk" \
               -miphoneos-version-min=10.0 -fobjc-arc -O2 -Wl,-ld_classic \
               -framework UIKit -framework Foundation -framework AVFoundation \
-              -framework WebKit -framework QuartzCore -framework CoreGraphics \
+              -framework WebKit -framework QuartzCore -framework CoreGraphics -lobjc \
               ios10/main.m -o "$RUNNER_TEMP/Capuchin-$ARCH"
           done
           lipo -create "$RUNNER_TEMP"/Capuchin-* -output "$APP/Capuchin"
