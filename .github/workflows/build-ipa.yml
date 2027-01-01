@@ -18,6 +18,17 @@ jobs:
         run: |
           mkdir Payload
           cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/CapuchinPet.app" Payload/
+          APP=Payload/CapuchinPet.app
+          cp icons/*.png "$APP/"
+          PB=/usr/libexec/PlistBuddy
+          for KEY in CFBundleIcons 'CFBundleIcons~ipad'; do
+            "$PB" -c "Delete :$KEY" "$APP/Info.plist" 2>/dev/null || true
+            "$PB" -c "Add :$KEY:CFBundlePrimaryIcon:CFBundleIconFiles array" "$APP/Info.plist"
+            "$PB" -c "Add :$KEY:CFBundlePrimaryIcon:CFBundleIconFiles: string AppIcon60x60" "$APP/Info.plist"
+          done
+          "$PB" -c "Add :CFBundleIcons~ipad:CFBundlePrimaryIcon:CFBundleIconFiles: string AppIcon76x76" "$APP/Info.plist"
+          "$PB" -c "Add :CFBundleIcons~ipad:CFBundlePrimaryIcon:CFBundleIconFiles: string AppIcon83.5x83.5" "$APP/Info.plist"
+          "$PB" -c "Print" "$APP/Info.plist"
           zip -qry CapuchinPet.ipa Payload
       - uses: actions/upload-artifact@v6
         with:
